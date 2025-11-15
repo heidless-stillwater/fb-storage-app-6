@@ -17,6 +17,6 @@ const firebaseConfig = {
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
 const storage = getStorage(app);
-const db = getFirestore(app, 'dth-db-0');
+const db = getFirestore(app, 'dth-db-1');
 
 export { app, auth, storage, db };
