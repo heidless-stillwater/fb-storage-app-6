@@ -56,7 +56,7 @@ export default function Home() {
   const [files, setFiles] = useState<AppFile[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const router = useRouter();
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
   
@@ -108,17 +108,21 @@ export default function Home() {
     const selectedFiles = event.target.files;
     if (!selectedFiles || !user) return;
 
-    const newFiles: (AppFile & { file: File })[] = Array.from(selectedFiles).map((file) => ({
-      id: `uploading-${file.name}-${Date.now()}`,
-      name: file.name,
-      size: file.size,
-      type: file.type || "unknown",
-      uploadDate: new Date(),
-      file: file,
-      url: "",
-      uploading: true,
-      progress: 0,
-    }));
+    let fileCounter = 0;
+    const newFiles: (AppFile & { file: File })[] = Array.from(selectedFiles).map((file) => {
+        const uniqueId = `uploading-${file.name}-${Date.now()}-${fileCounter++}`;
+        return {
+          id: uniqueId,
+          name: file.name,
+          size: file.size,
+          type: file.type || "unknown",
+          uploadDate: new Date(),
+          file: file,
+          url: "",
+          uploading: true,
+          progress: 0,
+        };
+    });
 
     setFiles((prevFiles) => [...newFiles, ...prevFiles]);
 
