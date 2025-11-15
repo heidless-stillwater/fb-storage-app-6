@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "database": "dth-db-0",
+    "database": "dth-db-1",
     "location": "eur3",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
@@ -19,6 +19,17 @@
     },
     {
       "backendId": "dth-db-0",
+      "rootDir": "/",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "functions"
+      ]
+    },
+    {
+      "backendId": "dth-app-0",
       "rootDir": "/",
       "ignore": [
         "node_modules",
