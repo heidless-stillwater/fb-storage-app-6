@@ -1,8 +1,6 @@
+
 "use client";
 
-import { useState } from "react";
-import type { FileItem } from "@/types";
-import { format } from "date-fns";
 import {
   Table,
   TableBody,
@@ -11,12 +9,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Download, Trash2, MoreHorizontal, Loader2 } from "lucide-react";
+import { FileIcon } from "@/components/file-icon";
+import { formatBytes } from "@/lib/utils";
+import type { AppFile } from "@/app/page";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,116 +23,130 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Download, Trash2 } from "lucide-react";
-import { FileIcon } from "./file-icon";
-import { formatBytes } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Progress } from "@/components/ui/progress";
 
-type FileListProps = {
-  files: FileItem[];
-  onDelete: (fileId: string) => void;
-};
+interface FileListProps {
+  files: AppFile[];
+  onDelete: (id: string) => void;
+  onDownload: (file: AppFile) => void;
+  isDownloadingId: string | null;
+}
 
-export function FileList({ files, onDelete }: FileListProps) {
-  const [fileToDelete, setFileToDelete] = useState<FileItem | null>(null);
-  const { toast } = useToast();
-
-  const handleDownload = (file: FileItem) => {
-    toast({
-      title: "Downloading...",
-      description: `Your download for "${file.name}" has started.`,
-    });
-  };
-
-  const confirmDelete = () => {
-    if (fileToDelete) {
-      onDelete(fileToDelete.id);
-      toast({
-        title: "File Deleted",
-        description: `"${fileToDelete.name}" has been permanently deleted.`,
-      });
-      setFileToDelete(null);
-    }
-  };
-
+export function FileList({ files, onDelete, onDownload, isDownloadingId }: FileListProps) {
   return (
-    <>
-      <div className="rounded-lg border bg-card shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[50%]">Name</TableHead>
-              <TableHead className="hidden sm:table-cell">Size</TableHead>
-              <TableHead className="hidden md:table-cell">Date Added</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {files.map((file) => (
-              <TableRow key={file.id}>
-                <TableCell className="font-medium">
-                  <div className="flex items-center gap-3">
-                    <FileIcon filename={file.name} />
-                    <span className="truncate">{file.name}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="hidden sm:table-cell text-muted-foreground">{formatBytes(file.size)}</TableCell>
-                <TableCell className="hidden md:table-cell text-muted-foreground">
-                  {format(file.uploadedAt, "MMM d, yyyy")}
-                </TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <MoreHorizontal className="h-4 w-4" />
+    <div className="w-full">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[50px] hidden sm:table-cell pl-6">
+              <span className="sr-only">Icon</span>
+            </TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead className="hidden md:table-cell">Size</TableHead>
+            <TableHead className="hidden lg:table-cell">Uploaded</TableHead>
+            <TableHead className="w-[100px] text-right pr-6">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {files.map((file) => (
+            <TableRow key={file.id} className="group">
+              <TableCell className="hidden sm:table-cell pl-6">
+                <FileIcon fileType={file.type} className="h-8 w-8 text-muted-foreground group-hover:text-primary transition-colors" />
+              </TableCell>
+              <TableCell className="font-medium">
+                <div className="flex flex-col gap-1">
+                  <span className="truncate max-w-[200px] sm:max-w-xs">{file.name}</span>
+                  {file.uploading && file.progress !== undefined && (
+                    <div className="w-full">
+                       <Progress value={file.progress} className="h-1.5" />
+                    </div>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell className="hidden md:table-cell text-muted-foreground">
+                {formatBytes(file.size)}
+              </TableCell>
+              <TableCell className="hidden lg:table-cell text-muted-foreground">
+                {file.uploadDate.toLocaleDateString()}
+              </TableCell>
+              <TableCell className="text-right pr-6">
+                <div className="hidden sm:flex items-center justify-end gap-2">
+                   <Button variant="ghost" size="icon" onClick={() => onDownload(file)} disabled={file.uploading || isDownloadingId === file.id}>
+                    {isDownloadingId === file.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                    <span className="sr-only">Download</span>
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive transition-colors">
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Delete</span>
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleDownload(file)}>
-                        <Download className="mr-2 h-4 w-4" />
-                        <span>Download</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => setFileToDelete(file)}
-                        className="text-destructive focus:text-destructive focus:bg-destructive/10"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        <span>Delete</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-
-      <AlertDialog open={!!fileToDelete} onOpenChange={(open) => !open && setFileToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure you want to delete this file?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete{" "}
-              <span className="font-semibold text-foreground">{fileToDelete?.name}</span>.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This action cannot be undone. This will permanently delete your file from our servers.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => onDelete(file.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Continue</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+                <div className="sm:hidden">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">More actions</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => onDownload(file)} disabled={file.uploading || isDownloadingId === file.id}>
+                          {isDownloadingId === file.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                          <span>{isDownloadingId === file.id ? 'Downloading...' : 'Download'}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    <span>Delete</span>
+                                </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                             <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This action cannot be undone. This will permanently delete your file from our servers.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => onDelete(file.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Continue</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

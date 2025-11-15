@@ -1,18 +1,18 @@
-# **App Name**: fb-dth-v1
+# **App Name**: fb-storage-app-5
 
 ## Core Features:
 
-- File Upload: Allow users to upload files from their local device to the cloud storage.
-- File Download: Enable users to download stored files to their local device.
-- File Deletion: Provide a function for users to delete files from their cloud storage.
-- File Listing: Display a list of all files stored in the user's account with details.
+- File Upload: Upload files from the user's device to the server.
+- File Listing: Display a list of uploaded files.
+- File Download: Download selected files from the server to the user's device.
+- File Deletion: Delete selected files from the server.
 
 ## Style Guidelines:
 
-- Primary color: Deep sky blue (#42A5F5) for a clean and reliable feel.
-- Background color: Light gray (#EEEEEE) to ensure comfortable readability and a modern look.
-- Accent color: Amber (#FFC107) to highlight important actions and interactive elements.
-- Body and headline font: 'Inter' for a modern and easily readable interface.
-- Use simple, outlined icons from a library like Material Icons for actions and file types.
-- Implement a clean, grid-based layout to organize files and options clearly.
-- Subtle animations to confirm actions, such as file uploads and deletions.
+- Primary color: Soft blue (#90CAF9) for a calm and reliable feel.
+- Background color: Light gray (#F5F5F5), almost white.
+- Accent color: Darker blue (#42A5F5) for interactive elements.
+- Body and headline font: 'Inter', a grotesque-style sans-serif with a modern look, will be used.
+- Simple, modern icons for file types and actions (upload, download, delete).
+- Clean and intuitive layout with a prominent file listing area and clear action buttons.
+- Subtle animations for file uploads and downloads to provide user feedback.
