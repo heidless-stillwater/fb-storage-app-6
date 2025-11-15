@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { storage, db } from '@/lib/firebase';
 import { ref, listAll, getDownloadURL, getMetadata, uploadBytes, uploadString } from 'firebase/storage';
@@ -43,6 +43,7 @@ export function NanoProcessor() {
   const [selectedFile, setSelectedFile] = useState<AppFile | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transformedImageUrl, setTransformedImageUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // New state for the upload form
   const [prompt, setPrompt] = useState<string>('van gogh style');
@@ -50,6 +51,7 @@ export function NanoProcessor() {
   const [imageToUpload, setImageToUpload] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [testMode, setTestMode] = useState(true);
+  const [imageToUploadPreview, setImageToUploadPreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -96,6 +98,26 @@ export function NanoProcessor() {
   useEffect(() => {
     setPrompt(selectedStyle);
   }, [selectedStyle]);
+
+  const handleFileSelect = (file: File | null) => {
+    setImageToUpload(file);
+    setSelectedFile(null); // Deselect any file from storage
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImageToUploadPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setImageToUploadPreview(null);
+    }
+  };
+
+  const handleFileFromStorageSelect = (file: AppFile) => {
+    setSelectedFile(file);
+    setImageToUpload(null);
+    setImageToUploadPreview(null);
+  };
 
   const fileToDataUri = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -192,6 +214,9 @@ export function NanoProcessor() {
     setIsProcessing(false);
      toast({ title: "Transformation Complete!", description: "Your image has been processed." });
   };
+  
+  const currentPreviewUrl = selectedFile?.url || imageToUploadPreview;
+
 
   return (
     <div className="space-y-8">
@@ -204,7 +229,12 @@ export function NanoProcessor() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div className="space-y-2">
                     <Label htmlFor="image-upload">Image File</Label>
-                    <Input id="image-upload" type="file" accept="image/*" onChange={(e) => setImageToUpload(e.target.files?.[0] || null)} />
+                    <Input 
+                      id="image-upload" 
+                      type="file" 
+                      accept="image/*" 
+                      ref={fileInputRef}
+                      onChange={(e) => handleFileSelect(e.target.files?.[0] || null)} />
                  </div>
                  <div className="space-y-2">
                     <Label htmlFor="style-select">Style Preset</Label>
@@ -250,7 +280,7 @@ export function NanoProcessor() {
                           <div
                               key={file.id}
                               className={`flex items-center gap-4 p-2 rounded-lg cursor-pointer transition-colors ${selectedFile?.id === file.id ? 'bg-muted' : 'hover:bg-muted/50'}`}
-                              onClick={() => setSelectedFile(file)}
+                              onClick={() => handleFileFromStorageSelect(file)}
                           >
                               <FileIcon fileType={file.type} className="h-6 w-6 text-muted-foreground" />
                               <div className="flex-1 truncate">
@@ -271,10 +301,8 @@ export function NanoProcessor() {
               <div className="space-y-2">
                   <h4 className="text-md font-semibold">Selected/Original Image</h4>
                   <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center">
-                      {selectedFile ? (
-                          <Image src={selectedFile.url} alt={`Original: ${selectedFile.name}`} width={400} height={225} className="rounded-lg object-contain h-full w-full" />
-                      ) : imageToUpload ? (
-                        <Image src={URL.createObjectURL(imageToUpload)} alt="Image to upload" width={400} height={225} className="rounded-lg object-contain h-full w-full" />
+                      {currentPreviewUrl ? (
+                          <Image src={currentPreviewUrl} alt="Original image preview" width={400} height={225} className="rounded-lg object-contain h-full w-full" />
                       ) : (
                           <p className="text-sm text-muted-foreground">Select or upload an image</p>
                       )}
